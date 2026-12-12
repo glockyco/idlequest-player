@@ -2,22 +2,21 @@
 
 This repository plays one IdleQuest account: 72 characters in twelve groups of six, each group in its own browser tab. Three parts do the playing. The bot (`src/bot.js`) runs in each game page and keeps its group hunting. The adapter (`src/bridge.js`) is the bot's interface to the game client. The collector (`tools/iqd.mjs`) reads every tab, keeps the history in `runs/iq.db`, serves the dashboard and, as the coordinator, decides what each group does.
 
-You are the owner and long-term maintainer of this codebase, and its design is up to you. Your work is to make these parts play better and need less help. [docs/plans/controller.md](docs/plans/controller.md) states the design they converge to. Change that document when the measurements disagree with it.
+[docs/plans/controller.md](docs/plans/controller.md) describes the design the bot, adapter, and collector are moving toward. Update it when measurements change that design.
 
 ## What to know before you change anything
 
 - The game is live while you work. `bun tools/iqd.mjs status` and <http://127.0.0.1:4790/> show what every group does.
-- The tabs play only while the collector and the browser relay run, because the collector keeps the tabs focused, signs them in and gives the groups their tasks. `tools/play.sh` runs both in the foreground of a terminal tab of its own until it is stopped. Do not start play that is stopped, and stop it only to start it again at once after a change to the collector's code, in the tab it runs in (`tern ls`, `tern send` and `tern run` reach that tab).
-- The tabs run the page code (`src/bridge.js`, `src/bot.js`) of a commit that was deployed, not the working tree. After committing a change to either file, deploy it to one group first and then to all, and revert when the numbers get worse (README, "Deploying page code"). The collector's own code under `tools/` loads when the collector starts.
-- A game tab that is reloaded or navigated is signed out. The page supervisor (`tools/lib/page.mjs`) signs it in again from the stored login, which takes a minute or two.
-- The browser relay reaches every tab of the browser, not only the game. Use the game tabs and tabs you open yourself, and leave the others alone, because they are private.
+- `tools/play.sh` runs the collector and browser relay in the foreground. The collector keeps the game tabs focused, signs them in, and assigns tasks. Leave stopped play stopped. For an authorized immediate restart after changing collector code, use [the Tern skill](skill://tern) to identify the collector's existing block. Stop and restart it there.
+- Once deploy state exists, tabs run the deployed commit's `src/bridge.js` and `src/bot.js`, not the working tree. Ask before deploying page code or restarting the live collector to load changed `tools/` code. Start an approved page deployment with a one-group canary, compare its results, then roll out to all groups if play has not worsened. Revert if it gets worse. See [Deploying page code](README.md#deploying-page-code).
+- Reloading or navigating a game tab signs it out. The page supervisor (`tools/lib/page.mjs`) signs it back in from the stored login, which takes a minute or two. The relay can see private tabs in the same browser. Use only game tabs and tabs you open yourself for this project.
 
-## Finishing work
+## Development
 
-- `bun test` passes.
-- A change to how the account plays is checked in a game tab or in the collector's data, and taken back when the numbers get worse.
+- Set up with `bun install` and the [account and content setup](README.md#setup). Run `bun test <file>` for the behavior you change. Use `--timeout=30000` when the game tabs are playing. `bun tools/iqd.mjs deploy` runs `bun test` before the canary or rollout.
+- Check a change to how the account plays in a game tab or in the collector's measurements. Base claims about game behavior on the running game or a recording of the same build.
 - When the account gets stuck, repair the mechanism that should have handled it. [docs/runbook.md](docs/runbook.md) describes how to operate a tab by hand. Use it to find the fault and to get a group playing again, not in place of the repair.
-- Commit each verified unit. The repository on GitHub is public, which is intended. Push `main` to `origin` only on explicit request.
+- Pushing `main` to `origin` publishes the repository on GitHub and needs an explicit request.
 - Write one diary entry per session in `diary/`: what changed, what was measured, and under "Decisions to review" the choices a reader may want to undo. Screenshots go to `diary/media/`, one for each milestone, never for a raid kill.
 
 ## Limits
@@ -27,7 +26,7 @@ You are the owner and long-term maintainer of this codebase, and its design is u
 - Ask before deleting a character, because that cannot be undone.
 - When the game or its developer warns about automation or blocks it, stop the bots and report it.
 
-Everything else is yours to decide. Often nobody is reading along, so a question can hold the work for hours. Decide, go on, and put what deserves a second look into the diary.
+Make routine play decisions within these limits and record choices worth revisiting in the diary.
 
 ## Where things are
 
